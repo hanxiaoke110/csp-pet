@@ -35,10 +35,10 @@ function updateDoc(command, extraArgs) {
   if (!parsed.ok) throw new Error(`update ${command} failed: ${out.slice(0, 400)}`);
 }
 
-// 顶层块：ul / figure / 标题 / 段落。figure 内取 source 信息。
+// 顶层块：li / figure / 标题 / 段落（<ul> 只是连续 li 的序列化外层，飞书真实块是 li）。figure 内取 source 信息。
 function topBlocks(xml) {
   const blocks = [];
-  const re = /<(ul|figure)\b([^>]*)>([\s\S]*?)<\/\1>|<(h1|h2|h3|p)\b([^>]*)>([\s\S]*?)<\/\4>/g;
+  const re = /<(li|figure)\b([^>]*)>([\s\S]*?)<\/\1>|<(h1|h2|h3|p)\b([^>]*)>([\s\S]*?)<\/\4>/g;
   let m;
   while ((m = re.exec(xml))) {
     const tag = m[1] || m[4];
@@ -89,14 +89,14 @@ async function main() {
   const knownSrcIds = new Set(blocksBefore.map(b => attr(b.srcAttrs, 'id')).filter(Boolean));
 
   for (const p of PLATFORMS) {
-    const ul = blocksBefore.find(b => b.tag === 'ul' && b.text.startsWith(p.marker));
-    if (!ul) throw new Error('未找到下载链接列表块: ' + p.marker);
-    p.ulId = ul.id;
-    const fig = blocksBefore.find(b => b.pos > ul.pos && b.tag === 'figure' && /\.(exe|dmg)$/.test(attr(b.srcAttrs, 'name')));
+    const li = blocksBefore.find(b => b.tag === 'li' && b.text.startsWith(p.marker));
+    if (!li) throw new Error('未找到下载链接列表块: ' + p.marker);
+    p.liId = li.id;
+    const fig = blocksBefore.find(b => b.pos > li.pos && b.tag === 'figure' && /\.(exe|dmg)$/.test(attr(b.srcAttrs, 'name')));
     if (!fig) throw new Error('未找到旧安装包 figure: ' + p.marker);
     p.oldFigId = fig.id;
     p.oldSrcId = attr(fig.srcAttrs, 'id');
-    console.log(`目标 ${p.name}: ul=${p.ulId}, 旧figure=${p.oldFigId}, 旧source=${p.oldSrcId} (${attr(fig.srcAttrs, 'name')})`);
+    console.log(`目标 ${p.name}: li=${p.liId}, 旧figure=${p.oldFigId}, 旧source=${p.oldSrcId} (${attr(fig.srcAttrs, 'name')})`);
   }
 
   // 1) 上传全部 3 个新安装包（全部成功才动旧块）
@@ -145,9 +145,9 @@ async function main() {
   const afterXml = fetchXml();
   const afterBlocks = topBlocks(afterXml);
   for (const p of PLATFORMS) {
-    const iUl = afterBlocks.findIndex(b => b.id === p.ulId);
-    if (iUl < 0 || afterBlocks[iUl + 1]?.id !== p.newFigId) {
-      throw new Error(`最终位置校验失败: ${p.name}, iUl=${iUl}, next=${afterBlocks[iUl + 1]?.id}`);
+    const iLi = afterBlocks.findIndex(b => b.id === p.liId);
+    if (iLi < 0 || afterBlocks[iLi + 1]?.id !== p.newFigId) {
+      throw new Error(`最终位置校验失败: ${p.name}, iLi=${iLi}, next=${afterBlocks[iLi + 1]?.id}`);
     }
   }
   const sourceNames = afterBlocks.filter(b => b.tag === 'figure').map(b => attr(b.srcAttrs, 'name')).filter(Boolean);
