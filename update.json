@@ -1,19 +1,19 @@
 {
-  "version": "1.7.56",
-  "notes": "📝 错题随时练，支持 5 题、10 题或全部；月度奖励继续按原资格领取。\n⚙️ 默认使用标准模式。可手动启用省资源模式，查看并清理过期下载缓存。\n✨ 智子配饰增加新样式，支持复制搭配，改善光环遮挡并修复部分试炼立绘加载。",
-  "pub_date": "2026-11-05T10:48:18.376Z",
+  "version": "1.7.57",
+  "notes": "🎉 去身份化版：取消班级码限制，下载安装后直接刷题、模考、养成和进入试炼场。\n🔒 不收集姓名、手机号或学习记录，旧绑定信息会在本机自动清理。\n🏭 云端工坊、典藏卡、公开素材下载与检查更新照常可用。",
+  "pub_date": "2026-12-28T10:22:35.000Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWkw1ZDByNGFwVzBHVy8wUzVZaHVpQ25YcUNaRkNRa05CQ0xUbnZOS0pHYU1XU05HR2pId2p5b1BOb3RGRkFhc3d4bDZ6WGVRNWNDSHNieTh4bmJSMUd5amF5VmNTaUFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzODc1MDYyCWZpbGU6Q1NQXzEuNy41Nl9hYXJjaDY0LmRtZwpnTXIxb0wvRmIvby9CS3pLQ3hhTkwzbGNBT2drdTU5YUd5Y2JuaFhJNlVrRDNyaWFFRi9iUHJBZUVOOXVtdk1EMmpLY1ZHSEJzS3JrMHViSU9NRFpBZz09Cg==",
-      "url": "https://gitee.com/hanliuliu110/csp-pet/releases/download/v1.7.56/CSP_1.7.56_aarch64.dmg"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWkw1ZDByNGFwVzBRbGRVNjh6aHNSc3BNMllGNXVLSDYrQXZlQnZLdWNDdnIwZDkzTEFXcEhCeDkyTVVRRG5ReFQyQ2R1VFhjWkNlNWNNRVBkVnNNZFJyTHVycGxMcWdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDUyNzUxCWZpbGU6Q1NQXzEuNy41N19hYXJjaDY0LmRtZwpWd1lpYzZuRE10WVN0d1dHRmZPdDdKUjU4N0NvREJpQzFPSE0zWlJPNjdGVkN3T2ZoVVc2bTNGWWtya3IwcTFWeDNDS3U3cm5EeFhoS245bzdCUnRCQT09Cg==",
+      "url": "https://gitee.com/hanliuliu110/csp-pet/releases/download/v1.7.57/CSP_1.7.57_aarch64.dmg"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWkw1ZDByNGFwVzR1eUg4UTQ0Y3hUaTVwZUduZkplTEczWnNNazNBTldEMk5yaW1ad1FobU9jYnEvRzl3YktIU3JFUmRuakxuWUgxS2c0UDBSREpEOHo2L1U3ams3WEF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzODc0NTcwCWZpbGU6Q1NQXzEuNy41Nl94NjQuZG1nClVMNGN1V3Zha3FyL2RlcXlORXBLWVZ0K2VnZEx2OVNwY0dJWmV5V2dBNWdDaHFrVjZyQ29mdTFzQ0FNR2pXVGdnQkxIQmswR2J5RDNuVHJtTUh6R0JnPT0K",
-      "url": "https://gitee.com/hanliuliu110/csp-pet/releases/download/v1.7.56/CSP_1.7.56_x64.dmg"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWkw1ZDByNGFwVzhCWGZUQTNBNXdybFR1OWE3cWZQbmN3WXIvM2srRnVQWXIxaStpU2xtSWVJRERxNjhCMFNEM24wbGJZMXJQT0JpSUhwaVpjMjRVNFZlUk9tNTdDbGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDUyNzUxCWZpbGU6Q1NQXzEuNy41N194NjQuZG1nCkFQY2pEUkVDYi93QjdIeGFSSUxobmhVTGlTam9nRkNhMUFXdVpDU2tHcFZDZm1vdXhyMWFScVh1YTMyVG5VNnNMb3Rzc3JYeWlvSkZBS1lxc3VvNkFnPT0K",
+      "url": "https://gitee.com/hanliuliu110/csp-pet/releases/download/v1.7.57/CSP_1.7.57_x64.dmg"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWkw1ZDByNGFwVzlQNlRucjVLSGFUY3dDQllIUDV0Z0cvaEZ6RGtRL3A0OXVOb2Irc0tFZDB2b1JoOGs1dWprREtjajZQNXpKR3hRMzRETXBkaDZRNHU1UnM2WlVpMFFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzODc1MDYyCWZpbGU6Q1NQXzEuNy41Nl94NjQtc2V0dXAuZXhlCmpJVG5YUzFzODlJY1B5R2d6RXZwR1NyeFp5YkhHUjZZZjl1QndRTjkzdE91ME5jVkZQZEN4ekkyVDByUTRUY2FJcFc5S244NWdNdi9mRWdmUlFoSkF3PT0K",
-      "url": "https://gitee.com/hanliuliu110/csp-pet/releases/download/v1.7.56/CSP_1.7.56_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWkw1ZDByNGFwVzFpSnUxZTNESEl2VFhLZUpyMmdqQW9kdjBPakZxS2wvTTBEQndmVmhCV052TFRJdE5HaHYrVU5nTi9xR1NDVldRdXRqZERUUjZEQzNFNzBJTDlETlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDUzMDkzCWZpbGU6Q1NQXzEuNy41N194NjQtc2V0dXAuZXhlClRyWHNzbzNGL2JLY0tBLy9sUVlQbUVER2hIazFlQmlOekEvaEJzbHVUM0pOckUvd3hyajNaWTRBZFpQRGNvaHYwYXJ2SFFxOEt5dEZlQnRUTFFuZkNRPT0K",
+      "url": "https://gitee.com/hanliuliu110/csp-pet/releases/download/v1.7.57/CSP_1.7.57_x64-setup.exe"
     }
   }
 }
