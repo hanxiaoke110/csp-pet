@@ -22,3 +22,6 @@ jobs:
       - name: 更新飞书版本更新文档
         if: env.LARK_APP_ID != '' && env.LARK_APP_SECRET != ''
         run: node scripts/update-feishu-release-doc.mjs
+      - name: 原位替换飞书文档内嵌安装包附件卡片
+        if: env.LARK_APP_ID != '' && env.LARK_APP_SECRET != ''
+        run: node scripts/sync-feishu-installer-cards.mjs
