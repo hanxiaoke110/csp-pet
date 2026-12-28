@@ -4,7 +4,6 @@ import { useHatchStore } from '../../stores/hatchStore';
 import type { HatchRarity } from '../../stores/hatchStore';
 import { ALL_SHOP_ITEMS, getPetConfig, PET_TIERS, getPetTier } from '../../types/pet';
 import { validatePetName } from '../../utils/validateName';
-import { addTickets, canBuyTickets } from '../../utils/crypto';
 import HatchConfirmModal from './HatchConfirmModal';
 import ModalPortal from '../ModalPortal';
 
@@ -190,53 +189,6 @@ export function ShopPanel({ coins, ownedPets, spendCoins, setTab }: {
             </button>
           </div>
 
-          {/* Wish Tickets */}
-          <div className="special-card" style={{ borderColor: '#7c3aed44' }}>
-            <div className="special-icon">🎫</div>
-            <h4>许愿票 ×1</h4>
-            <p>给你喜欢的许愿投一票</p>
-            <div className="special-stock">本周还可购买：{canBuyTickets(0).remaining} 张</div>
-            <button className="shop-card-buy" disabled={coins < 100 || !canBuyTickets(1).allowed || !localStorage.getItem('csp_class_code')}
-              title={!localStorage.getItem('csp_class_code') ? '请先在设置中绑定班级码' : ''}
-              onClick={() => {
-                if (!localStorage.getItem('csp_class_code')) { showShopToast('请先在设置中绑定班级码'); return; }
-                if (!canBuyTickets(1).allowed) { showShopToast('本周许愿票已买完，下周再来吧'); return; }
-                if (!spendCoins(100)) { showShopToast('金币不足'); return; }
-                if (!addTickets(1)) {
-                  usePetStore.getState().addCoins(100);
-                  showShopToast('许愿票写入失败，100 金币已原额退回');
-                  return;
-                }
-                window.dispatchEvent(new CustomEvent('tickets-updated'));
-                showShopToast('🎫 +1 许愿票已到账');
-              }}>
-              {!canBuyTickets(1).allowed ? '📦 本周已满' : '🪙 100 购买'}
-            </button>
-          </div>
-
-          <div className="special-card" style={{ borderColor: '#7c3aed66' }}>
-            <div className="special-icon">🎫🎫🎫</div>
-            <h4>许愿票 ×3</h4>
-            <p>打包优惠！给你喜欢的许愿投 3 票</p>
-            <div className="special-stock">省 50g</div>
-            <button className="shop-card-buy" disabled={coins < 250 || !canBuyTickets(3).allowed || !localStorage.getItem('csp_class_code')}
-              title={!localStorage.getItem('csp_class_code') ? '请先在设置中绑定班级码' : ''}
-              onClick={() => {
-                if (!localStorage.getItem('csp_class_code')) { showShopToast('请先在设置中绑定班级码'); return; }
-                if (!canBuyTickets(3).allowed) { showShopToast('本周许愿票额度不足，还剩 ' + canBuyTickets(0).remaining + ' 张'); return; }
-                if (!spendCoins(250)) { showShopToast('金币不足'); return; }
-                if (!addTickets(3)) {
-                  usePetStore.getState().addCoins(250);
-                  showShopToast('许愿票写入失败，250 金币已原额退回');
-                  return;
-                }
-                window.dispatchEvent(new CustomEvent('tickets-updated'));
-                showShopToast('🎫 +3 许愿票已到账');
-              }}>
-              {!canBuyTickets(3).allowed ? '📦 额度不足' : '🪙 250 购买（省 50g）'}
-            </button>
-          </div>
-
           {/* Gacha */}
           <div className="special-card">
             <div className="special-icon">🎰</div>
@@ -244,7 +196,7 @@ export function ShopPanel({ coins, ownedPets, spendCoins, setTab }: {
             <p>随机获得智子或养成道具<br />第 {pityThreshold} 抽前必出传说智子</p>
             <div className="special-stock">保底进度：{gachaPity}/{pityThreshold} · 今日剩余：{5 - todayGachaPulls} 次</div>
             <button className="shop-card-buy" disabled={coins < 150 || todayGachaPulls >= 5}
-              onClick={() => setActionConfirm({ type: 'gacha', icon: '🎰', title: '灵犀抽卡', desc: `随机获得智子/食物/许愿票/改名卡\n当前保底 ${gachaPity}/${pityThreshold}，第 ${pityThreshold} 抽前必出传说智子`, price: 150 })}>
+              onClick={() => setActionConfirm({ type: 'gacha', icon: '🎰', title: '灵犀抽卡', desc: `随机获得智子/食物/改名卡\n当前保底 ${gachaPity}/${pityThreshold}，第 ${pityThreshold} 抽前必出传说智子`, price: 150 })}>
               🎯 单抽 150g
             </button>
           </div>
@@ -458,10 +410,9 @@ export function ShopPanel({ coins, ownedPets, spendCoins, setTab }: {
             const rarityColor = (r as any).rarity === 'legendary' ? '#f59e0b' : (r as any).rarity === 'rare' ? '#8b5cf6' : '#0ea5e9';
             const rarityLabel = (r as any).rarity === 'legendary' ? '👑 传说' : (r as any).rarity === 'rare' ? '✨ 稀有' : '⭐ 普通';
             const isPet = r.type === 'pet';
-            const icon = r.type === 'food' ? '🍖' : r.type === 'wishTicket' ? '🎫' : r.type === 'renameCard' ? '📝' : '';
+            const icon = r.type === 'food' ? '🍖' : r.type === 'renameCard' ? '📝' : '';
             const label = r.type === 'food'
               ? `食物补给（${(r as any).foodType === 'premium' ? '高级食物' : '普通食物'}）`
-              : r.type === 'wishTicket' ? '许愿票 ×1'
               : r.type === 'renameCard' ? '改名卡 ×1'
               : (r as any).item.name;
             return (

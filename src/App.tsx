@@ -13,7 +13,6 @@ import OJTraining from './components/oj/OJTraining';
 import ExamTraining from './components/exam/ExamTraining';
 import SettingsPage from './components/settings/SettingsPage';
 import WindowSkinsPage from './components/skins/WindowSkinsPage';
-import AdminPage from './components/admin/AdminPage';
 import LearningResourcesPage from './components/resources/LearningResourcesPage';
 import AnnouncementPage from './components/announcements/AnnouncementPage';
 import FocusPage from './components/focus/FocusPage';
@@ -176,7 +175,7 @@ function WelcomeModal() {
 }
 
 function ChangelogModal() {
-  const VER = '1.7.56';
+  const VER = '1.7.57';
   const [show, setShow] = useState(() => localStorage.getItem('csp_changelog_seen') !== VER);
   if (!show) return null;
   const dismiss = () => { localStorage.setItem('csp_changelog_seen', VER); setShow(false); };
@@ -187,10 +186,9 @@ function ChangelogModal() {
         <div style={{ fontSize:40, marginBottom:8 }}>🎉</div>
         <h2 style={{ fontSize:18, marginBottom:12, color:'#f59e0b' }}>v{VER} 更新内容</h2>
         <div style={{ fontSize:13, color:'#334155', lineHeight:2.2, textAlign:'left', padding:'0 20px', marginBottom:20 }}>
-          <div>📝 错题随时练，可选 5 题、10 题或全部。月度奖励复盘保留原领取条件</div>
-          <div>⚙️ 设置新增省资源模式，默认使用标准模式。可查看下载缓存并清理过期文件</div>
-          <div>✨ 智子配饰新增样式，可把当前搭配复制给其他智子</div>
-          <div>🎨 改善光环与角色的遮挡关系，修复部分试炼立绘加载失败</div>
+          <div>🔓 取消班级码限制：下载安装后直接刷题、模考、养成和进入试炼场</div>
+          <div>🔒 不收集姓名、手机号或学习记录，旧绑定信息会在本机自动清理</div>
+          <div>🏭 云端工坊、典藏卡、公开素材下载与检查更新照常可用</div>
         </div>
         <button onClick={dismiss} style={{
           padding:'10px 32px', fontSize:14, fontWeight:700, background:'linear-gradient(135deg, #f59e0b, #fbbf24)',
@@ -361,7 +359,6 @@ function App() {
           <Route path="/announcements" element={<AnnouncementPage />} />
           <Route path="/window-skins" element={<WindowSkinsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/admin" element={<AdminPage />} />
           {/* 兜底：未知路径回选择题页 */}
           <Route path="*" element={<Navigate to="/quiz" replace />} />
         </Route>

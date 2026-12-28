@@ -34,12 +34,23 @@ describe('ClassroomResources', () => {
     expect(html).not.toContain('经验');
   });
 
-  it('shows a class-code gate and coming-soon state', () => {
+  it('opens ready lessons without class-code gates and keeps coming-soon state', () => {
+    const unlocked = {
+      ...catalog,
+      lessons: [{ ...catalog.lessons[0], lessonNo: 71, title: '高级讲义', requiresClassCode: true }],
+    };
     const html = renderToStaticMarkup(
-      <ClassroomResources catalog={catalog} query="70" hasClassCode={false} onOpen={vi.fn()} onCopy={vi.fn()} onOpenSettings={vi.fn()} />,
+      <ClassroomResources catalog={unlocked} query="" hasClassCode={false} onOpen={vi.fn()} onCopy={vi.fn()} />,
     );
-    expect(html).toContain('需班级码');
-    expect(html).toContain('绑定班级码');
-    expect(html).toContain('制作中');
+    expect(html).not.toContain('需班级码');
+    expect(html).not.toContain('绑定班级码');
+    expect(html).toContain('打开资料');
+
+    const coming = renderToStaticMarkup(
+      <ClassroomResources catalog={catalog} query="70" hasClassCode={false} onOpen={vi.fn()} onCopy={vi.fn()} />,
+    );
+    expect(coming).not.toContain('需班级码');
+    expect(coming).not.toContain('绑定班级码');
+    expect(coming).toContain('制作中');
   });
 });

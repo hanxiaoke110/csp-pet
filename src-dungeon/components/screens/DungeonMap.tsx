@@ -235,9 +235,6 @@ export default function DungeonMap() {
       <div style={{
         display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '24px',
       }}>
-        <button className="pixel-btn" onClick={() => { setView('leaderboard'); navigate('/leaderboard'); }}>
-          🏆 排行榜
-        </button>
         <button className="pixel-btn" onClick={() => { setView('profile'); navigate('/profile'); }}>
           👤 个人档案
         </button>

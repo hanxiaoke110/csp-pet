@@ -8,7 +8,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AppContent } from './App';
 import { useDungeonStore } from './stores/dungeonStore';
 import { navigateToMainApp } from './utils/routeBridge';
-import { useClassAccess, ClassAccessRequired } from '../src/components/access/ClassAccessGate';
 // 以原始文本导入地牢 CSS，运行时动态注入，卸载时移除，避免污染桌面全局样式
 import dungeonCss from './App.css?raw';
 
@@ -18,8 +17,6 @@ export default function DungeonEmbed() {
   const location = useLocation();
   const navigate = useNavigate();
   const isBattleRoute = location.pathname.startsWith('/battle');
-  // 智子试炼场班级码门禁：进入页面即自动校验（6h 缓存），未通过则不渲染 AppContent
-  const classAccess = useClassAccess(true);
 
   useEffect(() => {
     const style = document.createElement('style');
@@ -43,48 +40,6 @@ export default function DungeonEmbed() {
     setPauseOpen(false);
     navigateToMainApp('/quiz');
   };
-
-  // 班级码门禁未通过：不进入 AppContent（保留下方主返回逻辑仅对已通过门禁的玩家生效）
-  if (!classAccess.isAllowed) {
-    const overlay: React.CSSProperties = {
-      position: 'fixed',
-      inset: 0,
-      zIndex: 9999,
-      background: '#0a0a0a',
-      overflow: 'auto',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 20,
-    };
-    if (classAccess.status === 'idle' || classAccess.status === 'checking') {
-      return (
-        <div data-dungeon-root style={{ ...overlay, color: '#f8fafc', fontFamily: 'system-ui, sans-serif', fontSize: 15 }}>
-          正在校验班级权限...
-        </div>
-      );
-    }
-    return (
-      <div data-dungeon-root style={overlay}>
-        <div style={{
-          background: '#ffffff',
-          borderRadius: 12,
-          padding: '40px 44px',
-          maxWidth: 440,
-          width: '100%',
-          boxShadow: '0 16px 50px rgba(0,0,0,0.55)',
-        }}>
-          <ClassAccessRequired
-            title="智子试炼场需要班级码"
-            description="试炼场属于班级挑战内容，绑定班级码后即可进入。"
-            message={classAccess.message}
-            onBind={() => navigateToMainApp('/settings')}
-            onBack={() => navigateToMainApp('/quiz')}
-          />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div

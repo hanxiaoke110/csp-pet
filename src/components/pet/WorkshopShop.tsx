@@ -28,7 +28,6 @@ export function WorkshopShop() {
   const [purchaseTarget, setPurchaseTarget] = useState<any | null>(null);
   const [pendingHatch, setPendingHatch] = useState<{ pet: any; rarity: HatchRarity; eggId: string } | null>(null);
   const [filter, setFilter] = useState<'all' | 'rare' | 'legendary'>('all');
-  const hasClassCode = !!(localStorage.getItem('csp_class_code'));
   const [hasMore, setHasMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -176,14 +175,6 @@ export function WorkshopShop() {
       return true;
     } catch (e: any) { alert('下载失败: ' + (e.message || '网络错误')); return false; }
   };
-
-  if (!hasClassCode) return (
-    <div style={{ textAlign: 'center', padding: 60, color: '#94a3b8' }}>
-      <div style={{ fontSize: 48, marginBottom: 12 }}>🔒</div>
-      <div style={{ fontSize: 15, fontWeight: 600 }}>请先在设置页绑定班级码</div>
-      <div style={{ fontSize: 13, marginTop: 4 }}>加入班级后才能访问工坊精灵</div>
-    </div>
-  );
 
   return (
     <div style={{ padding: 4 }}>

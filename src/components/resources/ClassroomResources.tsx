@@ -5,10 +5,10 @@ import type { LearningCatalogData, LearningCatalogLesson, LearningCatalogStage }
 interface ClassroomResourcesProps {
   catalog: LearningCatalogData;
   query: string;
-  hasClassCode: boolean;
+  hasClassCode?: boolean;
   onOpen: (lesson: LearningCatalogLesson) => void;
   onCopy: (url: string) => void;
-  onOpenSettings: () => void;
+  onOpenSettings?: () => void;
 }
 
 const STAGE_ACCENTS: Record<LearningCatalogStage, string> = {
@@ -21,10 +21,8 @@ const STAGE_ACCENTS: Record<LearningCatalogStage, string> = {
 export default function ClassroomResources({
   catalog,
   query,
-  hasClassCode,
   onOpen,
   onCopy,
-  onOpenSettings,
 }: ClassroomResourcesProps) {
   const groups = useMemo(
     () => groupCatalogLessons(filterCatalogLessons(catalog.lessons, query)),
@@ -77,7 +75,6 @@ export default function ClassroomResources({
             {isExpanded && (
               <div className="learning-lesson-list">
                 {group.lessons.map(lesson => {
-                  const locked = lesson.requiresClassCode && !hasClassCode;
                   const isReady = lesson.status === 'ready';
                   return (
                     <article key={lesson.id} className="learning-lesson-row">
@@ -86,7 +83,6 @@ export default function ClassroomResources({
                         <div className="learning-lesson-heading">
                           <strong>{lesson.title}</strong>
                           {!isReady && <span className="learning-status-badge coming">制作中</span>}
-                          {locked && <span className="learning-status-badge locked">需班级码</span>}
                         </div>
                         <p>{lesson.description}</p>
                         {lesson.tags.length > 0 && (
@@ -96,9 +92,7 @@ export default function ClassroomResources({
                         )}
                       </div>
                       <div className="learning-lesson-actions">
-                        {locked ? (
-                          <button className="mode-btn" onClick={onOpenSettings}>绑定班级码</button>
-                        ) : lesson.feishuUrl ? (
+                        {lesson.feishuUrl ? (
                           <button className="mode-btn" onClick={() => onOpen(lesson)}>
                             {isReady ? '打开资料' : '查看预告'}
                           </button>

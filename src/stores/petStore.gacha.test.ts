@@ -78,15 +78,15 @@ describe('商城抽卡奖励', () => {
     expect(getPetConfig('hina')).not.toBeNull();
   });
 
-  it('抽中许愿票会进入统一票券钱包并留下可见记录', () => {
+  it('原许愿票奖励改为高级食物', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.55);
 
     const result = usePetStore.getState().doGacha();
 
-    expect(result?.type).toBe('wishTicket');
-    expect(localStorage.getItem('csp_wish_tickets')).toBe('1');
+    expect(result?.type).toBe('food');
+    expect(localStorage.getItem('csp_wish_tickets')).toBeNull();
     expect(usePetStore.getState()).toMatchObject({ coins: 50, gachaDailyPulls: 1 });
-    expect(usePetStore.getState().gachaHistory[0].label).toBe('许愿票 ×1');
+    expect(usePetStore.getState().gachaHistory[0].label).toBe('营养食物 ×1');
   });
 
   it('传说智子已集齐时返还改名卡，但仍正常扣费、计数并清空保底', () => {
@@ -109,5 +109,23 @@ describe('商城抽卡奖励', () => {
       gachaPity: 0,
       renameCards: 1,
     });
+  });
+});
+
+describe('离线版旧票迁移', () => {
+  it('converts legacy wish tickets to premium food once without recreating tickets', async () => {
+    localStorage.setItem('csp_pet_data', JSON.stringify({
+      ownedPets: [], coins: 500, foods: { basic: 1, premium: 1 }, wishTickets: 3,
+    }));
+
+    expect(await usePetStore.getState().load()).toBe(true);
+    expect(usePetStore.getState().foods).toMatchObject({ basic: 1, premium: 4 });
+    expect(usePetStore.getState().wishTickets).toBe(0);
+    expect(localStorage.getItem('csp_wish_tickets')).toBeNull();
+
+    const saved = JSON.parse(localStorage.getItem('csp_pet_data')!);
+    expect(saved).toMatchObject({ wishTickets: 0, gachaRewardMigrationDone: true });
+    expect(await usePetStore.getState().load()).toBe(true);
+    expect(usePetStore.getState().foods.premium).toBe(4);
   });
 });

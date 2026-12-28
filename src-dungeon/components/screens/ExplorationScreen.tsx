@@ -81,7 +81,7 @@ function resolveQuestionImage(src?: string | null): string | null {
 function ExplorationQuestionImage({ src }: { src: string }) {
   const [errored, setErrored] = useState(false);
   if (errored) {
-    return <div className="explore-question-image-error">🖼️ 题目图片加载失败，请检查网络后重试</div>;
+    return <div className="explore-question-image-error">🖼️ 本地题目图片无法读取</div>;
   }
   return (
     <div className="explore-question-image-wrap">

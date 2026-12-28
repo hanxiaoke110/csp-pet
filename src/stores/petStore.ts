@@ -12,7 +12,6 @@ import { applyPartnerQualityBonus, calculateStats } from '../../src-dungeon/util
 import { validatePetName } from '../utils/validateName';
 import { useHatchStore } from './hatchStore';
 import { petCopy } from '../components/pet/PetCopy';
-import { grantTickets } from '../utils/crypto';
 
 interface PetState {
   loaded: boolean;
@@ -50,9 +49,9 @@ interface PetState {
   gachaDailyPulls: number;
   gachaDate: string;
   gachaPity: number;
-  _rollGacha: () => { type: 'pet'; item: ShopItem; rarity: string; autoName?: string; pityBreak: boolean } | { type: 'food'; foodType: string } | { type: 'wishTicket' } | { type: 'renameCard' } | null;
+  _rollGacha: () => { type: 'pet'; item: ShopItem; rarity: string; autoName?: string; pityBreak: boolean } | { type: 'food'; foodType: string } | { type: 'renameCard' } | null;
   claimHatchedPet: (speciesId: string, petName: string, tier?: string, acquisitionCost?: number) => boolean;
-  doGacha: () => { type: 'pet'; item: ShopItem; rarity: string; pityBreak: boolean } | { type: 'food'; foodType: string } | { type: 'wishTicket' } | { type: 'renameCard' } | null;
+  doGacha: () => { type: 'pet'; item: ShopItem; rarity: string; pityBreak: boolean } | { type: 'food'; foodType: string } | { type: 'renameCard' } | null;
 
   // Inventory
   foodItems: { type: string; count: number }[];
@@ -717,7 +716,7 @@ export const usePetStore = create<PetState>((set, get) => ({
     } catch { return { ok: false, exp: 0, coins: 0 }; }
   },
 
-  // Gacha: 150g/抽，混合奖池（食物/许愿票/精灵/改名卡）
+  // Gacha: 150g/抽，混合奖池（食物/精灵/改名卡）
   _rollGacha: () => {
     const s = get();
     const today = currentDay();
@@ -759,16 +758,11 @@ export const usePetStore = create<PetState>((set, get) => ({
       set({ gachaDailyPulls, gachaDate: today, gachaPity, coins: s.coins - 150 });
       get().save();
       return { type: 'food', foodType: 'normal' };
-    } else if (roll < 50) {
-      // 20% 高级食物
+    } else if (roll < 70) {
+      // 40% 高级食物
       set({ gachaDailyPulls, gachaDate: today, gachaPity, coins: s.coins - 150 });
       get().save();
       return { type: 'food', foodType: 'premium' };
-    } else if (roll < 70) {
-      // 20% 许愿票
-      set({ gachaDailyPulls, gachaDate: today, gachaPity, coins: s.coins - 150 });
-      get().save();
-      return { type: 'wishTicket' };
     } else if (roll < 80) {
       // 10% 普通精灵
     } else if (roll < 88) {
@@ -850,15 +844,6 @@ export const usePetStore = create<PetState>((set, get) => ({
       set(s => ({
         foods: { ...s.foods, [foodType]: (s.foods[foodType] || 0) + 1 },
         gachaHistory: [{ id: crypto.randomUUID(), type: 'food', label: `${label} ×1`, at: new Date().toISOString() }, ...s.gachaHistory].slice(0, 30),
-      }));
-      get().save();
-      return result;
-    }
-    if (result.type === 'wishTicket') {
-      grantTickets(1);
-      window.dispatchEvent(new CustomEvent('tickets-updated'));
-      set(s => ({
-        gachaHistory: [{ id: crypto.randomUUID(), type: 'wishTicket', label: '许愿票 ×1', at: new Date().toISOString() }, ...s.gachaHistory].slice(0, 30),
       }));
       get().save();
       return result;
@@ -1085,9 +1070,9 @@ export const usePetStore = create<PetState>((set, get) => ({
           if (FOODS[foodId]) migratedFoods[foodId] = (migratedFoods[foodId] || 0) + (item.count || 0);
         }
         const legacyTickets = data.wishTickets || 0;
+        // 许愿墙已下线，旧许愿票按 1:1 转为高级食物并随迁移标记持久化。
         if (legacyTickets > 0 && !data.gachaRewardMigrationDone) {
-          grantTickets(legacyTickets);
-          window.dispatchEvent(new CustomEvent('tickets-updated'));
+          migratedFoods.premium = (migratedFoods.premium || 0) + legacyTickets;
         }
         const activePetId = loadedPets.some((p: OwnedPet) => p.petId === data.activePetId)
           ? data.activePetId

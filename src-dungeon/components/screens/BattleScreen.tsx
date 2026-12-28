@@ -324,10 +324,10 @@ function RecoveredBattleScreen() {
       navigate('/map');
       return;
     }
-    if (!player.classCode || !player.deviceHash) {
+    if (!player.displayName) {
       navigate('/register');
     }
-  }, [dungeonId, player.classCode, player.deviceHash, isUnlocked, navigate]);
+  }, [dungeonId, player.displayName, isUnlocked, navigate]);
 
   // 防跳关（依赖不含 store，避免反复触发；内部用 getState）
   useEffect(() => {

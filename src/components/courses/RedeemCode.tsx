@@ -1,10 +1,6 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { applyCompensationReceipt } from '../../lib/compensationRedemption';
-import { getDeviceId } from '../../utils/crypto';
 import { redeemExcellenceCode } from '../../lib/excellenceRedemption';
-
-const API = 'https://api.cspstudy.top';
 
 interface Props { onClose: () => void; }
 
@@ -19,42 +15,13 @@ export default function RedeemCode({ onClose }: Props) {
     const code = input.trim();
     if (!code) return;
 
-    // 1. Compensation code (CMP-): server-generated, class-bound, one-time
+    // 补偿码原依赖设备标识和班级绑定，本版本不再联网提交。
     if (code.toUpperCase().startsWith('CMP-')) {
-      const normalized = code.toUpperCase();
-      try {
-        const used = JSON.parse(localStorage.getItem('csp_used_comp_codes') || '[]');
-        if (used.includes(normalized)) {
-          setResult({ type: 'already', message: '此补偿码已被兑换' });
-          return;
-        }
-      } catch {}
-
-      try {
-        const resp = await fetch(`${API}/api/codes/redeem-v2`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: normalized, device_hash: getDeviceId() }),
-          signal: AbortSignal.timeout(15000),
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok || data.error) {
-          setResult({ type: 'error', message: data.error || '兑换失败，请稍后重试' });
-          return;
-        }
-        try { await applyCompensationReceipt(normalized, data); }
-        catch (error) { setResult({ type: 'error', message: error instanceof Error ? error.message : '保存失败，请重试' }); return; }
-        setResult({
-          type: 'success',
-          message: `🎁 补偿到账：+${data.coins} 金币，+${data.exp} 经验（已存入经验池，可在智子页分配）`,
-        });
-      } catch {
-        setResult({ type: 'error', message: '网络连接失败，请稍后重试' });
-      }
+      setResult({ type: 'error', message: '在线补偿码已随班级绑定取消；本地优秀码（EXC-）仍可离线使用。' });
       return;
     }
 
-    // 2. Excellence rewards are local; compensation remains online above.
+    // 优秀码完全在本机校验与发放，不联网。
     if (code.toUpperCase().startsWith('EXC-')) {
       setResult(await redeemExcellenceCode(code));
       return;
@@ -86,8 +53,8 @@ export default function RedeemCode({ onClose }: Props) {
           {!result ? (
             <>
               <p style={{ fontSize: 13, color: '#64748b', marginBottom: 16, textAlign: 'center' }}>
-                输入老师给的神秘代码，解锁隐藏奖励 ٩(ˊᗜˋ*)و
-                <br />优秀码可离线兑换，补偿码需要联网。优秀码仅北京时间当天有效。
+                输入老师给的优秀代码，解锁隐藏奖励 ٩(ˊᗜˋ*)و
+                <br />优秀码完全在本机离线兑换（仅北京时间当天有效），不收集任何个人信息。
               </p>
               <div className="pw-row">
                 <input

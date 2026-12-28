@@ -24,10 +24,8 @@ export default function AnnouncementPage() {
   const [openIds, setOpenIds] = useState<Set<string | number>>(new Set());
 
   useEffect(() => {
-    const classCode = localStorage.getItem('csp_class_code') || '';
-    const params = new URLSearchParams();
-    if (classCode) params.set('class_code', classCode);
-    fetch(`${API}/api/announcements?${params.toString()}`)
+    // 只拉取面向所有人的公开公告，不携带班级码或任何身份信息。
+    fetch(`${API}/api/announcements`, { cache: 'no-store' })
       .then(response => response.ok ? response.json() : Promise.reject())
       .then(data => {
         const list: Announcement[] = Array.isArray(data) ? data : data.items || [];

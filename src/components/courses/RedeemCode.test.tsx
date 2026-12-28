@@ -48,34 +48,21 @@ it('repeated click and Enter redeem EXC once offline without overwriting success
   expect(usePetStore.getState().coins).toBe(260);
 });
 
-it('CMP still sends one online request, blocks in-flight clicks, and permits retry after failure', async () => {
-  let finish!: (response: Response) => void;
-  const request = vi.fn((_url: string, _options: RequestInit) => new Promise<Response>(resolve => { finish = resolve; }));
+it('never sends CMP compensation codes over the network and leaves rewards unchanged', async () => {
+  const request = vi.fn(() => Promise.reject(new Error('network must not be used')));
   vi.stubGlobal('fetch', request);
   await enter('cmp-test');
-  const button = redeemButton();
-  await act(async () => { button.click(); button.click(); });
-  expect(request).toHaveBeenCalledTimes(1);
-  expect(request.mock.calls[0][0]).toBe('https://api.cspstudy.top/api/codes/redeem-v2');
-  expect(document.querySelector('input')!.disabled).toBe(true);
-  await act(async () => finish(new Response(JSON.stringify({ error: '测试：未兑换' }), { status: 400 })));
-  expect(document.body.textContent).toContain('测试：未兑换');
-  expect(usePetStore.getState().coins).toBe(200);
-  await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === '重新输入')!.click());
-  await enter('cmp-test');
-  await act(async () => redeemButton().click());
-  expect(request).toHaveBeenCalledTimes(2);
-  await act(async () => finish(new Response(JSON.stringify({ success: true, receipt_id: 'cmp-v2:CMP-TEST', coins: 20, exp: 30 }), { status: 200 })));
-  expect(document.body.textContent).toContain('补偿到账');
-  expect(usePetStore.getState().coins).toBe(220);
-  expect(usePetStore.getState().expPool).toBe(30);
-});
-
-it('does not accept a compensation code offline or fall back to local rewards', async () => {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
-  await enter('CMP-TEST');
-  await act(async () => redeemButton().click());
-  expect(document.body.textContent).toContain('网络连接失败');
+  await act(async () => { redeemButton().click(); });
+  expect(request).not.toHaveBeenCalled();
+  expect(document.body.textContent).toContain('在线补偿码已随班级绑定取消');
   expect(usePetStore.getState().coins).toBe(200);
   expect(localStorage.getItem('csp_used_comp_codes')).toBeNull();
+});
+
+it('sends no network request for arbitrary codes either', async () => {
+  const request = vi.fn();
+  vi.stubGlobal('fetch', request);
+  await enter('UNKNOWN-1');
+  await act(async () => { redeemButton().click(); });
+  expect(request).not.toHaveBeenCalled();
 });

@@ -162,7 +162,7 @@ export default function ProfileScreen() {
                 {school?.name} · {rankName}
               </div>
               <div style={{ fontSize: '10px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                {player.realName} · {player.classCode}
+                本地存档
               </div>
             </div>
           </div>

@@ -113,7 +113,6 @@ interface DungeonState {
   // Player
   initPlayer: (data: Partial<PlayerState>) => void;
   setSchool: (school: School) => void;
-  setClassCode: (classCode: string) => void;
   addExp: (amount: number) => void;
   addGold: (amount: number) => void;
   spendGold: (amount: number) => boolean;
@@ -198,24 +197,16 @@ export const useDungeonStore = create<DungeonState>((set, get) => ({
   setError: (e) => set({ error: e }),
 
   initPlayer: (data) => set((s) => {
-    // Normalize snake_case (from server) to camelCase (client)
-    // 服务端现在通过 report-battle 同步了等级/段位/连胜/金币/统计，是权威来源（防刷）。
-    // 登录时用服务端值恢复；仅当服务端字段缺失时回退客户端值（兼容旧数据）。
     const srv = (k1: string, k2: string) => (data as any)[k1] ?? (data as any)[k2] ?? (data as any)[k2.replace(/_([a-z])/g, (_, c) => c.toUpperCase())];
     const p: PlayerState = {
       ...s.player,
-      deviceHash: srv('device_hash', 'deviceHash') || s.player.deviceHash,
-      classCode: srv('class_code', 'classCode') || s.player.classCode,
       displayName: srv('display_name', 'displayName') || s.player.displayName,
-      realName: srv('real_name', 'realName') || s.player.realName,
-      phone: srv('phone', 'phone') || s.player.phone,
       status: srv('status', 'status') || s.player.status,
       school: srv('school', 'school') || s.player.school,
       rankTier: srv('rank_tier', 'rankTier') || s.player.rankTier,
       rankPoints: srv('rank_points', 'rankPoints') || s.player.rankPoints,
       playerLevel: srv('player_level', 'playerLevel') || s.player.playerLevel,
       exp: srv('exp', 'exp') || s.player.exp,
-      // 金币/统计以服务端为准（防刷权威）
       gold: srv('gold', 'gold') ?? s.player.gold,
       totalAnswered: srv('total_answered', 'totalAnswered') ?? s.player.totalAnswered,
       totalCorrect: srv('total_correct', 'totalCorrect') ?? s.player.totalCorrect,
@@ -231,9 +222,6 @@ export const useDungeonStore = create<DungeonState>((set, get) => ({
 
   setSchool: (school) => set((s) => ({ player: { ...s.player, school } })),
 
-  // 换班级码时调用：仅更新本地 classCode 字段并存档，进度/金币/段位全部保留（数据按 device_hash 继承）。
-  // 服务端 class_code + teacher_id 由 syncProgress 同步（sync 端点已支持 class_code 白名单）。
-  setClassCode: (classCode) => set((s) => ({ player: { ...s.player, classCode } })),
 
   addExp: (amount) => set((s) => {
     // 重建总累积经验：s.player.exp 是「当前等级内的经验」，但 getLevelFromExp 期望从 1 级起的总经验。
@@ -390,8 +378,6 @@ export const useDungeonStore = create<DungeonState>((set, get) => ({
     // 保留结算前快照供 RewardScreen 展示
     const snapshot = { ...battle };
     snapshot.battleId = battleId;
-    const progressBeforeBattle = get().dungeonProgress.find(p => p.dungeonId === dungeonId);
-    let earnedRewardsThisBattle = false;
     const stageIndex = Math.max(0, Number((battle.stageId.match(/stage-0(\d)$/) || [])[1] || 1) - 1);
 
     // 1. 通关奖励（首通倍率）——同步累加到快照，避免结算页少报
@@ -417,7 +403,6 @@ export const useDungeonStore = create<DungeonState>((set, get) => ({
       snapshot.petCoinsWeeklyRemaining = undefined;
       // 周次数只限制重复刷取；从未通关的具体关卡始终有首通奖励。
       const earnsRewards = get().currentBattleEarnsRewards || isFirstClear;
-      earnedRewardsThisBattle = earnsRewards;
       snapshot.rewardsEligible = earnsRewards;
       const ratingExpBonus = earnsRewards && isFirstClear && battle.rating === 'SS'
         ? FIRST_SS_PLAYER_EXP_BONUS
@@ -488,64 +473,8 @@ export const useDungeonStore = create<DungeonState>((set, get) => ({
 
     // 3. 段位重算 + 徽章检查（此时 progress 已更新）
     get().checkRankUp();
-    const newBadges = get().checkAndAwardBadges();
+    get().checkAndAwardBadges();
     get().saveToLocalStorage();
-
-    // 4. 服务端同步：仅胜利时上报（失败不上报，省 D1 写次数；失败不影响排行榜/进度/金币）。
-    //    胜利才 sync 当前副本进度（通关状态变化时才写，普通关打完不写）。
-    const stageIdForReport = battle.stageId;
-    const totalAnswered = battle.correctCount + battle.wrongCount;
-    if (battle.isWon) {
-      const s0 = get();
-      import('../utils/api').then(async ({ reportBattle, syncProgress }) => {
-        let reportSucceeded = false;
-        if (earnedRewardsThisBattle) {
-          try {
-            await reportBattle({
-              dungeon_id: dungeonId,
-              stage_id: stageIdForReport,
-              is_win: true,
-              rating: battle.rating,
-              questions_answered: totalAnswered,
-              correct_count: battle.correctCount,
-              // 同步客户端权威字段到服务端（供跨设备登录恢复）
-              player_level: s0.player.playerLevel,
-              exp: s0.player.exp,
-              rank_tier: s0.player.rankTier,
-              rank_points: s0.player.rankPoints,
-              current_streak: s0.player.currentStreak,
-              max_streak: s0.player.maxStreak,
-            });
-            reportSucceeded = true;
-          } catch { /* syncProgress below preserves progress when the reward report is offline */ }
-        }
-        const s = get();
-        // 仅同步本场副本的进度（report-battle 已在服务端推进通关状态，这里只补 best_score/best_rating）
-        const changedDp = s.dungeonProgress.find(dp => dp.dungeonId === dungeonId);
-        const progressChanged = !!changedDp && (!progressBeforeBattle
-          || changedDp.status !== progressBeforeBattle.status
-          || changedDp.completedStages !== progressBeforeBattle.completedStages
-          || changedDp.bossDefeated !== progressBeforeBattle.bossDefeated
-          || changedDp.bestScore !== progressBeforeBattle.bestScore
-          || changedDp.bestRating !== progressBeforeBattle.bestRating);
-        // report-battle already writes progress and the best score. Do not write the
-        // same row again; keep sync as an offline fallback and for newly earned badges.
-        if ((progressChanged && !reportSucceeded) || newBadges.length > 0) {
-          await syncProgress({
-            ...(newBadges.length > 0 ? { badges: newBadges } : {}),
-            dungeon_progress: progressChanged && !reportSucceeded && changedDp ? [{
-              dungeonId: changedDp.dungeonId, status: changedDp.status, completedStages: changedDp.completedStages,
-              totalStages: changedDp.totalStages, bossDefeated: changedDp.bossDefeated,
-              bestScore: changedDp.bestScore, bestRating: changedDp.bestRating,
-            }] : [],
-          }).catch(() => {});
-        }
-      }).catch(error => {
-        // A failed lazy import must not become a global unhandled rejection.
-        // The committed local progress remains the source for the next startup retry.
-        console.warn('[dungeon-sync] Background report unavailable:', error);
-      });
-    }
 
     // 5. Web 端专属宠物经验写回（仅 Web 端生效，零后端写入；桌面端 webPet 为空自动跳过）
     if (snapshot.expEarned > 0) {
@@ -826,11 +755,7 @@ export const useDungeonStore = create<DungeonState>((set, get) => ({
         // Normalize snake_case (server) to camelCase (client)
         set({ player: {
           ...defaultPlayer(),
-          deviceHash: raw.device_hash || raw.deviceHash || '',
-          classCode: raw.class_code || raw.classCode || '',
           displayName: raw.display_name || raw.displayName || '',
-          realName: raw.real_name || raw.realName || '',
-          phone: raw.phone || '',
           status: raw.status || 'active',
           school: raw.school || 'cultivation',
           rankTier: raw.rank_tier || raw.rankTier || 1,

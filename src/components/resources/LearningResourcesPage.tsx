@@ -58,7 +58,6 @@ export default function LearningResourcesPage() {
   const [stage, setStage] = useState<StageFilter>('all');
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
-  const hasClassCode = Boolean(localStorage.getItem('csp_class_code'));
 
   useEffect(() => {
     let cancelled = false;
@@ -134,7 +133,7 @@ export default function LearningResourcesPage() {
       {isLoading && <div className="learning-loading">正在加载学习资料…</div>}
       {view === 'classroom' && catalogError && !catalog && <ResourceError message={catalogError} />}
       {view === 'classroom' && catalog && <ClassroomResources
-        catalog={catalog} query={query} hasClassCode={hasClassCode}
+        catalog={catalog} query={query}
         onOpen={(lesson: LearningCatalogLesson) => openExternal(lesson.feishuUrl)} onCopy={copyLink}
         onOpenSettings={() => navigate('/settings')}
       />}

@@ -14,6 +14,7 @@ import { JOURNAL_KEY, recoverEquipmentTransaction } from './equipmentTransaction
 import { commitLocalSnapshots, validateLocalSnapshots, PARTNER_JOURNAL_KEY, recoverPartnerTransaction, withPartnerReadLock } from './partnerTransactions';
 import { migrateLegacyGrowth, PARTNER_GROWTH_KEY, validateGrowthSnapshot } from '../utils/partnerGrowth';
 import { defaultAccessorySnapshot, PARTNER_ACCESSORY_KEY, validateAccessorySnapshot } from '../data/partnerAccessories';
+import { isPrivacyRetiredKey, privacySnapshot } from './privacyMigration';
 
 const FORMAT = 'csp-pet-backup';
 const BACKUP_VERSION = 1;
@@ -74,7 +75,7 @@ export function shouldIncludeKey(key: string): boolean {
 }
 
 function excludedBackupKey(key: string): boolean {
-  return EXCLUDED_LS_KEYS.has(key) || key.startsWith('dungeon_cache_');
+  return isPrivacyRetiredKey(key) || EXCLUDED_LS_KEYS.has(key) || key.startsWith('dungeon_cache_');
 }
 
 const SQLITE_BACKUP_KEYS = new Set([
@@ -196,7 +197,7 @@ export function summarizeBackup(backup: BackupFile): BackupSummary {
 }
 
 function reconcileBackupProgress(backup: BackupFile): BackupFile {
-  const localStorageData = { ...backup.localStorage };
+  const localStorageData = privacySnapshot(backup.localStorage);
   const sqliteData = { ...(backup.sqlite || {}) };
   const merged = mergeProblemStatusSnapshots(
     localStorageData.csp_problem_status,

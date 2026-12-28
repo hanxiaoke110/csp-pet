@@ -12,11 +12,10 @@ import PetSprite from './PetSprite';
 import HatchPanel from './HatchPanel';
 import RaisingGuide from './RaisingGuide';
 import PetSettings from './PetSettings';
-import WishWall from './WishWall';
 import PetStatus from './PetStatus';
 import { WorkshopShop } from './WorkshopShop';
 import { ShopPanel } from './ShopPanel';
-import { BookOpen, Egg, Factory, Lightbulb, MonitorCog, PawPrint, ShoppingCart } from 'lucide-react';
+import { BookOpen, Egg, Factory, MonitorCog, PawPrint, ShoppingCart } from 'lucide-react';
 
 export default function PetPanel() {
   const { ownedPets, activePetId, coins } = usePetStore();
@@ -38,7 +37,7 @@ export default function PetPanel() {
     newName?: string;
   } | null>(null);
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState<'status' | 'shop' | 'hatch' | 'guide' | 'settings' | 'wish' | 'workshop'>(searchParams.get('tab') === 'shop' ? 'shop' : 'status');
+  const [tab, setTab] = useState<'status' | 'shop' | 'hatch' | 'guide' | 'settings' | 'workshop'>(searchParams.get('tab') === 'shop' ? 'shop' : 'status');
   const eggCount = useHatchStore(s => s.eggs.length);
   const [newPetCount, setNewPetCount] = useState(() => {
     try { return JSON.parse(localStorage.getItem('csp_new_pets') || '[]').length; }
@@ -199,7 +198,6 @@ export default function PetPanel() {
         </button>
         <button className={`pet-tab ${tab === 'guide' ? 'active' : ''}`} onClick={() => setTab('guide')}><BookOpen /> 指南</button>
         <button className={`pet-tab ${tab === 'settings' ? 'active' : ''}`} onClick={() => setTab('settings')}><MonitorCog /> 显示</button>
-        <button className={`pet-tab ${tab === 'wish' ? 'active' : ''}`} onClick={() => setTab('wish')}><Lightbulb /> 许愿</button>
         <button className={`pet-tab ${tab === 'workshop' ? 'active' : ''}`} onClick={() => setTab('workshop')}><Factory /> 工坊</button>
       </div>
 
@@ -221,7 +219,6 @@ export default function PetPanel() {
       {tab === 'guide' && <RaisingGuide />}
 
       {tab === 'settings' && <PetSettings petSize={petSize} setPetSize={setPetSize} roaming={roaming} setRoaming={setRoaming} petWinVisible={petWinVisible} setPetWinVisible={setPetWinVisible} showToast={showToast} />}
-      {tab === 'wish' && <WishWall />}
       {tab === 'workshop' && <WorkshopShop />}
 
       {/* Rename modal */}

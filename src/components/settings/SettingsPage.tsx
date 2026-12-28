@@ -1,10 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { getVersion } from '@tauri-apps/api/app';
 import { appDataDir, join } from '@tauri-apps/api/path';
 import { openPath } from '@tauri-apps/plugin-opener';
-import { getDeviceId } from '../../utils/crypto';
-import { clearClassAccessCache, markClassAccessChecked } from '../access/ClassAccessGate';
 import ConfirmModal from '../pet/ConfirmModal';
 import {
   AUTO_BACKUP_DIR, createAutomaticBackup, ensureAutomaticBackupDirectory,
@@ -14,8 +11,6 @@ import {
 } from '../../lib/backup';
 import UpdateChecker from './UpdateChecker';
 import ResourceSettings from './ResourceSettings';
-
-const API = 'https://api.cspstudy.top';
 
 export default function SettingsPage() {
   let quizTotal = 0;
@@ -34,9 +29,8 @@ export default function SettingsPage() {
       <h2>⚙️ 设置</h2>
 
       <div className="settings-section">
-        <h3>🏫 班级绑定</h3>
-        <p className="settings-desc">绑定老师提供的班级码，解锁许愿墙及后续更多班级功能</p>
-        <ClassBindingSection />
+        <h3>🔒 使用与隐私说明</h3>
+        <p className="settings-desc">本版本下载安装后直接使用，无需班级码，不收集姓名、手机号或学习记录。云端工坊、典藏卡与公开素材下载仍可正常使用。</p>
       </div>
 
       <div className="settings-section">
@@ -65,186 +59,6 @@ export default function SettingsPage() {
 
       <ResourceSettings />
       <UpdateChecker />
-    </div>
-  );
-}
-
-function ClassBindingSection() {
-  const [code, setCode] = useState('');
-  const [classInfo, setClassInfo] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('csp_class_info') || 'null'); } catch { return null; }
-  });
-  const [nickname, setNickname] = useState(() => localStorage.getItem('csp_display_name') || '');
-  const [realName, setRealName] = useState(() => localStorage.getItem('csp_student_name') || '');
-  const [phone, setPhone] = useState(() => localStorage.getItem('csp_student_phone') || '');
-  const [msg, setMsg] = useState('');
-  const [binding, setBinding] = useState(false);
-  const [showModal, setShowModal] = useState(false);
-
-  // Verify binding status on mount
-  useEffect(() => {
-    const code = localStorage.getItem('csp_class_code');
-    if (!code) return;
-    fetch(`${API}/api/classes/validate?code=${encodeURIComponent(code)}&device_hash=${getDeviceId()}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.error) {
-          clearClassAccessCache();
-          localStorage.removeItem('csp_display_name');
-          localStorage.removeItem('csp_student_name');
-          localStorage.removeItem('csp_student_phone');
-          setClassInfo(null); setNickname(''); setRealName(''); setPhone('');
-          setMsg(`⚠️ ${data.error}，班级码已自动清除`);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const handleBind = async () => {
-    if (!nickname.trim()) { setMsg('请填写昵称'); return; }
-    if (!/^[a-zA-Z一-龥]{1,10}$/.test(nickname.trim())) { setMsg('昵称只能使用中文或英文，1-10个字'); return; }
-    if (!realName.trim()) { setMsg('请填写真实姓名'); return; }
-    if (!/^[一-龥]{2,10}$/.test(realName.trim())) { setMsg('真实姓名需2-10个汉字'); return; }
-    if (!phone.trim()) { setMsg('请填写手机号'); return; }
-    if (!/^1[3-9]\d{9}$/.test(phone.trim())) { setMsg('手机号格式不正确'); return; }
-    setBinding(true); setMsg('');
-    try {
-      const resp = await fetch(`${API}/api/classes/bind`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          class_code: code.trim(),
-          device_hash: getDeviceId(),
-          student_name: realName.trim(),
-          phone: phone.trim(),
-        }),
-      });
-      const data = await resp.json();
-      if (data.error) { setMsg(data.error); setBinding(false); return; }
-
-      localStorage.setItem('csp_class_code', code.trim());
-      localStorage.setItem('csp_class_info', JSON.stringify({ class_code: code.trim(), label: data.label || '', teacher_name: data.teacher_name || '' }));
-      localStorage.setItem('csp_class_label', data.label || '');
-      localStorage.setItem('csp_teacher_name', data.teacher_name || '');
-      markClassAccessChecked({ class_code: code.trim(), label: data.label || '', teacher_name: data.teacher_name || '' });
-      localStorage.setItem('csp_display_name', nickname.trim());
-      localStorage.setItem('csp_student_name', realName.trim() || nickname.trim());
-      localStorage.setItem('csp_student_phone', phone.trim());
-      setClassInfo(data); setShowModal(false);
-      setMsg('✅ 班级绑定成功！');
-      setTimeout(() => setMsg(''), 3000);
-    } catch { setMsg('网络错误，请重试'); }
-    setBinding(false);
-  };
-
-  const saveInfo = async () => {
-    if (!nickname.trim()) { setMsg('请填写昵称'); return; }
-    if (!/^[a-zA-Z一-龥]{1,10}$/.test(nickname.trim())) { setMsg('昵称只能使用中文或英文，1-10个字'); return; }
-    if (!realName.trim()) { setMsg('请填写真实姓名'); return; }
-    if (!/^[一-龥]{2,10}$/.test(realName.trim())) { setMsg('真实姓名需2-10个汉字'); return; }
-    if (!phone.trim()) { setMsg('请填写手机号'); return; }
-    if (!/^1[3-9]\d{9}$/.test(phone.trim())) { setMsg('手机号格式不正确'); return; }
-    localStorage.setItem('csp_display_name', nickname.trim());
-    localStorage.setItem('csp_student_name', realName.trim() || nickname.trim());
-    localStorage.setItem('csp_student_phone', phone.trim());
-    // Sync to server
-    const classCode = localStorage.getItem('csp_class_code');
-    if (classCode) {
-      try {
-        const response = await fetch(`${API}/api/classes/update-info`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ class_code: classCode, device_hash: getDeviceId(), student_name: realName.trim() || nickname.trim(), phone: phone.trim() }),
-          signal: AbortSignal.timeout(15000),
-        });
-        const result = await response.json();
-        if (!response.ok || result.error) throw new Error(result.error || '服务器未确认更新');
-      } catch (error) {
-        setMsg(`已保存到本机，但班级资料尚未同步：${error instanceof Error ? error.message : '网络异常'}。请稍后再次保存。`);
-        return;
-      }
-    }
-    setShowModal(false);
-    setMsg('✅ 信息已更新');
-    setTimeout(() => setMsg(''), 2000);
-  };
-
-  return (
-    <div style={{ marginTop: 8 }}>
-      {classInfo ? (
-        <div className="settings-status-card">
-          <div style={{ fontWeight: 700, color: '#16a34a', marginBottom: 2 }}>
-            ✅ 已绑定：{classInfo.label}
-          </div>
-          <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>
-            老师：{classInfo.teacher_name} · 班级码：{classInfo.class_code}
-          </div>
-          <div style={{ fontSize: 12, color: '#94a3b8', lineHeight: 1.8 }}>
-            {nickname && <div>昵称：{nickname}</div>}
-            {realName && <div>真实姓名：{realName}</div>}
-            {phone && <div>手机号：{phone}</div>}
-          </div>
-          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-            <button onClick={() => setShowModal(true)} style={{ padding: '6px 14px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', color: '#334155', cursor: 'pointer', fontWeight: 600, fontSize: 12 }}>✏️ 修改信息</button>
-            <button onClick={() => { clearClassAccessCache(); setClassInfo(null); setNickname(''); setRealName(''); setPhone(''); setMsg('已解绑班级，班级专属功能将需要重新绑定'); }} style={{ padding: '6px 14px', borderRadius: 6, border: '1px solid #fecaca', background: '#fff', color: '#dc2626', cursor: 'pointer', fontWeight: 600, fontSize: 12 }}>🚫 解绑</button>
-          </div>
-        </div>
-      ) : (
-        <div style={{ textAlign: 'center' }}>
-          <button onClick={() => { setShowModal(true); setMsg(''); setNickname(''); setRealName(''); setPhone(''); }} style={{
-            padding: '10px 32px', borderRadius: 10, border: 'none',
-            background: 'linear-gradient(135deg, #FF8C00, #F96D00)',
-            color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 14,
-            boxShadow: '0 4px 12px rgba(255,140,0,0.25)',
-          }}>
-            🔗 绑定班级
-          </button>
-          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 8 }}>
-            💡 绑定后解锁许愿墙及后续更多班级功能
-          </div>
-          {msg && <div style={{ marginTop: 6, fontSize: 12, color: msg.includes('⚠️') ? '#ef4444' : '#16a34a' }}>{msg}</div>}
-        </div>
-      )}
-
-      {/* ── Bind / Edit Modal ──
-          必须 portal 到 body：窗口皮肤会给 .settings-section 加 backdrop-filter，
-          它会让后代 position:fixed 相对卡片而不是视口定位，导致弹窗被裁掉 */}
-      {showModal && createPortal(
-        <div className="gacha-overlay" onClick={() => setShowModal(false)}>
-          <div className="buy-confirm-modal" onClick={e => e.stopPropagation()} style={{ width: 380 }}>
-            <div className="buy-confirm-header">
-              <span>{classInfo ? '✏️ 修改信息' : '🏫 绑定班级'}</span>
-              <button className="ai-modal-close" onClick={() => setShowModal(false)}>✕</button>
-            </div>
-            <div className="buy-confirm-body" style={{ alignItems: 'stretch', gap: 12 }}>
-              {!classInfo && (
-                <div className="bind-modal-field">
-                  <label>班级码</label>
-                  <input className="bind-modal-input" value={code} onChange={e => setCode(e.target.value)} placeholder="输入老师给的班级码" />
-                </div>
-              )}
-              <div className="bind-modal-field">
-                <label>昵称 *（同学可见）</label>
-                <input className="bind-modal-input" value={nickname} onChange={e => setNickname(e.target.value.slice(0, 10))} placeholder="在许愿墙显示的名字" />
-              </div>
-              <div className="bind-modal-field">
-                <label>真实姓名 🔒（仅老师可见）</label>
-                <input className="bind-modal-input" value={realName} onChange={e => setRealName(e.target.value)} placeholder="用于老师联系你" />
-              </div>
-              <div className="bind-modal-field">
-                <label>手机号 🔒（仅老师可见）</label>
-                <input className="bind-modal-input" value={phone} onChange={e => setPhone(e.target.value.slice(0, 11))} placeholder="请输入11位手机号（必填）" />
-              </div>
-              {msg && <div style={{ fontSize: 12, color: '#ef4444', fontWeight: 600 }}>{msg}</div>}
-            </div>
-            <div className="buy-confirm-actions">
-              <button className="mode-btn mode-btn-back" onClick={() => setShowModal(false)}>取消</button>
-              <button className="mode-btn" onClick={classInfo ? saveInfo : handleBind} disabled={binding} style={{ background: binding ? '#cbd5e1' : undefined }}>
-                {classInfo ? '保存修改' : (binding ? '绑定中...' : '确认绑定')}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
     </div>
   );
 }
